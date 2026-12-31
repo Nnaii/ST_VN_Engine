@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Syntax check JS files
+        run: |
+          for f in ru/*.js en/*.js tools/*.js tests/*.js; do
+            node --check "$f"
+          done
+      - name: Rebuild demo bundles and run tests
+        run: |
+          node ru/build_visual_sync.js --config ru/config.example.json --out /tmp/ru_demo.js
+          node en/build_visual_sync.js --config en/config.example.json --out /tmp/en_demo.js
+          node tests/run_tests.js

@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" width="400" height="600" role="img" aria-label="Neutral geometric mascot sprite - smug">
+  <defs>
+    <linearGradient id="coatGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F6F2EA"/>
+      <stop offset="100%" stop-color="#E3DACB"/>
+    </linearGradient>
+    <linearGradient id="shirtGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#35465E"/>
+      <stop offset="100%" stop-color="#222E40"/>
+    </linearGradient>
+    <linearGradient id="hairGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3B4D66"/>
+      <stop offset="100%" stop-color="#1E2836"/>
+    </linearGradient>
+    <linearGradient id="faceGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFDF9"/>
+      <stop offset="100%" stop-color="#F1E6D8"/>
+    </linearGradient>
+    <linearGradient id="pantsGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2D3748"/>
+      <stop offset="100%" stop-color="#1C232F"/>
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4DB6AC"/>
+      <stop offset="100%" stop-color="#2C7A7B"/>
+    </linearGradient>
+  </defs>
+
+  <g stroke="#1C232F" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Subtle floating confident sparkle cue -->
+    <path d="M306,112 L310,126 L324,130 L310,134 L306,148 L302,134 L288,130 L302,126 Z" fill="#F2C14E" stroke="#1C232F" stroke-width="2"/>
+    <circle cx="326" cy="108" r="4" fill="#F2C14E" stroke="none"/>
+
+    <!-- Back hair silhouette -->
+    <path d="M126,158 C118,200 124,232 142,248 L258,248 C276,232 282,200 274,158 C268,108 242,84 200,84 C158,84 132,108 126,158 Z" fill="url(#hairGrad)"/>
+
+    <!-- Lower body / trousers -->
+    <path d="M138,448 L262,448 L272,600 L206,600 L200,502 L194,600 L128,600 Z" fill="url(#pantsGrad)"/>
+
+    <!-- Left arm resting at waist, right arm slightly relaxed -->
+    <path d="M136,274 C100,290 78,334 86,386 C92,412 120,428 142,432 L148,402 C132,396 118,386 116,374 C114,352 126,334 138,326 Z" fill="url(#coatGrad)"/>
+    <path d="M264,274 C296,284 314,318 318,382 L324,456 C325,470 314,478 302,476 C290,474 284,464 282,450 L274,386 L262,342 Z" fill="url(#coatGrad)"/>
+
+    <!-- Hands -->
+    <ellipse cx="144" cy="416" rx="14" ry="12" fill="url(#faceGrad)"/>
+    <path d="M320,456 C322,480 314,496 302,496 C290,496 284,480 284,458 Z" fill="url(#faceGrad)"/>
+
+    <!-- Inner turtleneck -->
+    <path d="M148,256 L252,256 L262,452 L138,452 Z" fill="url(#shirtGrad)"/>
+
+    <!-- Cropped open jacket panels -->
+    <path d="M132,272 L176,262 L182,436 L128,432 Z" fill="url(#coatGrad)"/>
+    <path d="M268,272 L224,262 L218,436 L272,432 Z" fill="url(#coatGrad)"/>
+
+    <!-- Minimal lapels -->
+    <path d="M150,264 L178,262 L174,322 L144,300 Z" fill="#EFE9DE"/>
+    <path d="M250,264 L222,262 L226,322 L256,300 Z" fill="#EFE9DE"/>
+
+    <!-- Belt line -->
+    <rect x="138" y="440" width="124" height="16" rx="4" fill="#2A3240"/>
+    <rect x="188" y="441" width="24" height="14" rx="3" fill="url(#accentGrad)"/>
+
+    <!-- Geometric chest badge -->
+    <polygon points="242,324 252,334 242,344 232,334" fill="url(#accentGrad)"/>
+
+    <!-- Neck -->
+    <path d="M180,218 L220,218 L222,266 C210,274 190,274 178,266 Z" fill="url(#faceGrad)"/>
+    <path d="M178,250 C190,258 210,258 222,250 L222,268 C210,276 190,276 178,268 Z" fill="url(#shirtGrad)"/>
+
+    <!-- Head group: smug slight tilt -->
+    <g id="head" transform="rotate(3 200 220)">
+      <rect x="120" y="158" width="14" height="36" rx="7" fill="url(#accentGrad)"/>
+      <rect x="266" y="158" width="14" height="36" rx="7" fill="url(#accentGrad)"/>
+
+      <path d="M134,142 C134,104 162,88 200,88 C238,88 266,104 266,142 L266,178 C266,216 236,240 200,240 C164,240 134,216 134,178 Z" fill="url(#faceGrad)"/>
+      <path d="M148,214 C164,232 236,232 252,214 C242,231 222,239 200,239 C178,239 158,231 148,214 Z" fill="#E3D4C3" stroke="none"/>
+
+      <!-- Front hair bangs -->
+      <path d="M128,154 C126,108 156,78 200,78 C244,78 274,108 272,154 C264,132 248,120 232,126 C220,130 208,142 200,148 C192,138 178,124 164,124 C146,124 134,136 128,154 Z" fill="url(#hairGrad)"/>
+      <polygon points="154,114 164,104 174,114 164,124" fill="url(#accentGrad)"/>
+
+      <!-- Asymmetrical raised eyebrow (smug) -->
+      <path d="M154,158 C164,157 174,157 184,158" fill="none" stroke="#1E2836" stroke-width="3.4"/>
+      <path d="M214,154 C224,144 238,143 248,151" fill="none" stroke="#1E2836" stroke-width="3.4"/>
+
+      <!-- Half-lidded confident eyes -->
+      <path d="M157,171 C164,166 177,166 183,171 C182,178 177,181 170,181 C163,181 158,178 157,171 Z" fill="#1E2836"/>
+      <path d="M217,171 C224,166 237,166 243,171 C242,178 237,181 230,181 C223,181 218,178 217,171 Z" fill="#1E2836"/>
+      <circle cx="174" cy="174" r="3.6" fill="#4DB6AC" stroke="none"/>
+      <circle cx="234" cy="174" r="3.6" fill="#4DB6AC" stroke="none"/>
+      <circle cx="166" cy="170" r="2.2" fill="#FFFFFF" stroke="none"/>
+      <circle cx="226" cy="170" r="2.2" fill="#FFFFFF" stroke="none"/>
+      <!-- Heavy upper eyelids -->
+      <path d="M154,169 L186,169" stroke="#1E2836" stroke-width="4.2"/>
+      <path d="M214,169 L246,169" stroke="#1E2836" stroke-width="4.2"/>
+
+      <!-- Nose dot -->
+      <path d="M199,185 L201,187" stroke="#A69381" stroke-width="2.5"/>
+
+      <!-- Smug asymmetrical smirk -->
+      <path d="M188,205 C199,207 210,203 218,197" fill="none" stroke="#1E2836" stroke-width="3.2"/>
+      <path d="M216,195 L221,199" fill="none" stroke="#1E2836" stroke-width="2.4"/>
+    </g>
+  </g>
+</svg>

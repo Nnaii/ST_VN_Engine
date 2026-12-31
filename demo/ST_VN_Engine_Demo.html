@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ST_VN_Engine v1.1.0 — Offline Interactive Demo</title>
+<style>
+  :root {
+    --bg: #10131c;
+    --panel: rgba(16, 20, 32, 0.88);
+    --border: rgba(255, 255, 255, 0.14);
+    --text: #f2f4fa;
+    --muted: #9aa5bc;
+    --accent: #4db6ac;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { display: flex; flex-direction: column; min-height: 100dvh; }
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 16px; background: #141926; border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand h1 { margin: 0; font-size: 16px; font-weight: 700; }
+  .ver { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(77,182,172,.18); color: var(--accent); border: 1px solid rgba(77,182,172,.4); font-weight: 700; }
+  .lang-toggle { display: inline-flex; background: #0d1018; border: 1px solid var(--border); border-radius: 9px; padding: 2px; gap: 2px; }
+  button {
+    border: 0; background: transparent; color: var(--muted); font-size: 12px; font-weight: 600;
+    padding: 6px 10px; border-radius: 7px; cursor: pointer; transition: background .15s, color .15s;
+  }
+  button:hover { color: var(--text); background: rgba(255,255,255,.08); }
+  button.active { background: var(--accent); color: #091817; }
+  main { flex: 1; display: grid; grid-template-columns: 1fr 340px; gap: 14px; padding: 14px; max-width: 1380px; width: 100%; margin: 0 auto; }
+  @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+  .stage-card {
+    position: relative; aspect-ratio: 16 / 9; min-height: 360px; border-radius: 16px; overflow: hidden;
+    border: 1px solid var(--border); background: #0d1018; box-shadow: 0 20px 50px rgba(0,0,0,.45);
+  }
+  #bg-layer, #tint-layer { position: absolute; inset: 0; transition: filter .35s ease, background .35s ease; }
+  #bg-layer svg { width: 100%; height: 100%; display: block; object-fit: cover; }
+  #tint-layer { pointer-events: none; z-index: 2; }
+  #sprite-wrap {
+    position: absolute; left: 50%; bottom: 0; height: 86%; aspect-ratio: 2 / 3; transform-origin: bottom center;
+    transform: translateX(-50%) scale(1); transition: transform .35s ease; z-index: 3; pointer-events: none;
+  }
+  #base-sprite, #outfit-layer {
+    position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+  }
+  #base-sprite svg, #outfit-layer svg {
+    position: absolute; left: 50%; bottom: 0; transform: translateX(-50%);
+    height: 100%; width: auto; max-width: 100%; display: block;
+  }
+  #outfit-layer { opacity: 0; transition: opacity .25s ease; z-index: 4; }
+  #outfit-layer.is-active { opacity: 1; }
+  #hud-badge {
+    position: absolute; top: 10px; left: 10px; z-index: 10; font-size: 11.5px; font-weight: 600;
+    padding: 5px 10px; border-radius: 999px; background: rgba(12,16,26,.76); border: 1px solid var(--border);
+  }
+  #dialogue-box {
+    position: absolute; left: 14px; right: 14px; bottom: 14px; z-index: 10;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 12px 16px;
+    backdrop-filter: blur(8px);
+  }
+  .speaker { font-size: 13px; font-weight: 800; color: var(--accent); margin-bottom: 4px; }
+  .reply { font-size: 13.5px; line-height: 1.48; color: var(--text); }
+  .reply code { background: rgba(255,255,255,.1); padding: 1px 5px; border-radius: 5px; font-size: 12px; color: #b7e6df; }
+  .side {
+    background: #141926; border: 1px solid var(--border); border-radius: 16px; padding: 14px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .group h2 { margin: 0 0 6px; font-size: 11.5px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+  .row { display: flex; flex-wrap: wrap; gap: 5px; }
+  .row button { background: #1e2538; color: var(--text); border: 1px solid transparent; }
+  .row button.active { background: var(--accent); color: #091817; }
+  textarea {
+    width: 100%; min-height: 82px; resize: vertical; background: #0e121c; color: var(--text);
+    border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; font: 12.5px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace;
+  }
+  .apply-btn { width: 100%; background: var(--accent); color: #091817; font-weight: 700; padding: 8px; border-radius: 9px; margin-top: 6px; }
+  .apply-btn:hover { background: #64cac0; color: #061312; }
+  .note { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+  .metrics { font-size: 11.5px; background: #0e121c; border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; font-family: ui-monospace, Consolas, monospace; color: #c7d2e7; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>ST_VN_Engine</h1>
+    <span class="ver">v1.1.0 · Offline SVG Demo</span>
+  </div>
+  <div class="lang-toggle" role="group" aria-label="Language">
+    <button data-lang="en" class="active">EN</button>
+    <button data-lang="ru">RU</button>
+  </div>
+</header>
+
+<main>
+  <section class="stage-card">
+    <div id="hud-badge"></div>
+    <div id="bg-layer"><?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-label="Minimalist cozy sunlit room background">
+  <defs>
+    <linearGradient id="wallGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F8F1E5"/>
+      <stop offset="100%" stop-color="#EADBC7"/>
+    </linearGradient>
+    <linearGradient id="sideWallGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#DFCCB3"/>
+      <stop offset="100%" stop-color="#EADAC4"/>
+    </linearGradient>
+    <linearGradient id="floorGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#C9A27C"/>
+      <stop offset="100%" stop-color="#A67C54"/>
+    </linearGradient>
+    <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#87C3EA"/>
+      <stop offset="68%" stop-color="#C7E6F5"/>
+      <stop offset="100%" stop-color="#FCE7C8"/>
+    </linearGradient>
+    <linearGradient id="sunBeam" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFF5D6" stop-opacity="0.52"/>
+      <stop offset="100%" stop-color="#FFF5D6" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="curtainGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFDF8" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#EFE6D8" stop-opacity="0.86"/>
+    </linearGradient>
+    <linearGradient id="ceilingGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#E7DAC6"/>
+      <stop offset="100%" stop-color="#F5ECDE"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Ceiling -->
+  <rect x="0" y="0" width="1280" height="72" fill="url(#ceilingGrad)"/>
+  <!-- Back wall -->
+  <rect x="0" y="72" width="1280" height="446" fill="url(#wallGrad)"/>
+  <!-- Subtle left perspective wall -->
+  <polygon points="0,0 110,72 110,518 0,590" fill="url(#sideWallGrad)"/>
+  <!-- Subtle right perspective wall -->
+  <polygon points="1280,0 1170,72 1170,518 1280,590" fill="#E1CEB6"/>
+
+  <!-- Floor -->
+  <polygon points="0,590 110,518 1170,518 1280,590 1280,720 0,720" fill="url(#floorGrad)"/>
+  <!-- Wood floor planks -->
+  <g stroke="#926A45" stroke-width="2" opacity="0.45">
+    <line x1="180" y1="518" x2="60" y2="720"/>
+    <line x1="360" y1="518" x2="290" y2="720"/>
+    <line x1="540" y1="518" x2="520" y2="720"/>
+    <line x1="740" y1="518" x2="760" y2="720"/>
+    <line x1="920" y1="518" x2="990" y2="720"/>
+    <line x1="1100" y1="518" x2="1220" y2="720"/>
+    <line x1="65" y1="560" x2="1215" y2="560"/>
+    <line x1="20" y1="628" x2="1260" y2="628"/>
+  </g>
+
+  <!-- Baseboard trim -->
+  <polygon points="0,572 110,502 110,518 0,590" fill="#FBF7F0"/>
+  <rect x="110" y="502" width="1060" height="16" fill="#FBF7F0"/>
+  <polygon points="1280,572 1170,502 1170,518 1280,590" fill="#F4EDE2"/>
+
+  <!-- Minimalist soft rug -->
+  <polygon points="340,566 940,566 1050,672 230,672" fill="#E6D7C3"/>
+  <polygon points="366,578 914,578 1004,658 276,658" fill="none" stroke="#C5B096" stroke-width="4" stroke-dasharray="18 10"/>
+
+  <!-- Large daylight window -->
+  <rect x="196" y="138" width="388" height="278" rx="4" fill="#FFFDF8" stroke="#D3C2AA" stroke-width="8"/>
+  <rect x="210" y="152" width="360" height="250" fill="url(#skyGrad)"/>
+
+  <!-- Soft clouds -->
+  <g fill="#FFFFFF" opacity="0.88">
+    <ellipse cx="290" cy="222" rx="42" ry="18"/>
+    <ellipse cx="322" cy="212" rx="34" ry="20"/>
+    <ellipse cx="352" cy="224" rx="28" ry="14"/>
+    <ellipse cx="484" cy="198" rx="36" ry="14"/>
+    <ellipse cx="512" cy="190" rx="24" ry="15"/>
+  </g>
+
+  <!-- Distant minimalist hills & trees -->
+  <path d="M210,336 Q290,292 380,328 Q476,284 570,332 L570,402 L210,402 Z" fill="#9DC4B0"/>
+  <path d="M210,362 Q324,324 446,364 Q514,336 570,358 L570,402 L210,402 Z" fill="#7CA895"/>
+
+  <!-- Window mullions -->
+  <rect x="385" y="152" width="10" height="250" fill="#FFFDF8"/>
+  <rect x="210" y="274" width="360" height="9" fill="#FFFDF8"/>
+  <!-- Window sill -->
+  <rect x="180" y="410" width="420" height="18" rx="4" fill="#FFFDF8" stroke="#CFC0AB" stroke-width="3"/>
+
+  <!-- Curtain rod & soft sheer drapes -->
+  <rect x="150" y="114" width="480" height="8" rx="4" fill="#7C6552"/>
+  <path d="M164,122 L248,122 C240,224 232,330 220,446 L160,446 C158,340 160,226 164,122 Z" fill="url(#curtainGrad)"/>
+  <path d="M532,122 L616,122 C620,226 622,340 620,446 L560,446 C548,330 540,224 532,122 Z" fill="url(#curtainGrad)"/>
+
+  <!-- Soft angled sunbeam across room -->
+  <polygon points="210,402 570,402 900,664 380,664" fill="url(#sunBeam)"/>
+
+  <!-- Framed abstract minimalist artwork (zero text) -->
+  <rect x="688" y="168" width="160" height="122" rx="4" fill="#FFFDF8" stroke="#967E66" stroke-width="7"/>
+  <rect x="702" y="182" width="132" height="94" fill="#EFE4D2"/>
+  <circle cx="748" cy="222" r="24" fill="#D98B6C"/>
+  <path d="M702,276 L760,218 L818,276 Z" fill="#5D8A82"/>
+  <path d="M768,276 L806,232 L834,276 Z" fill="#35465E" opacity="0.8"/>
+
+  <!-- Cozy low sofa under window area -->
+  <rect x="242" y="460" width="320" height="58" rx="14" fill="#7A9A8B"/>
+  <rect x="228" y="424" width="348" height="44" rx="14" fill="#8EAD9E"/>
+  <rect x="218" y="444" width="28" height="78" rx="10" fill="#6D8C7D"/>
+  <rect x="558" y="444" width="28" height="78" rx="10" fill="#6D8C7D"/>
+  <!-- Sofa wooden legs -->
+  <rect x="244" y="518" width="12" height="22" rx="3" fill="#6D4F38"/>
+  <rect x="548" y="518" width="12" height="22" rx="3" fill="#6D4F38"/>
+  <!-- Cushions -->
+  <rect x="260" y="432" width="60" height="42" rx="10" fill="#DF9676" transform="rotate(-5 290 453)"/>
+  <rect x="486" y="432" width="60" height="42" rx="10" fill="#F2E7D5" transform="rotate(6 516 453)"/>
+
+  <!-- Right-side minimalist bookshelf -->
+  <g>
+    <rect x="920" y="218" width="194" height="300" rx="4" fill="#A67E59" stroke="#7E5E41" stroke-width="4"/>
+    <rect x="934" y="234" width="166" height="78" fill="#846243"/>
+    <rect x="934" y="328" width="166" height="78" fill="#846243"/>
+    <rect x="934" y="422" width="166" height="78" fill="#846243"/>
+    <!-- Colorful geometric books row 1 -->
+    <rect x="946" y="256" width="16" height="56" rx="2" fill="#4DB6AC"/>
+    <rect x="966" y="246" width="18" height="66" rx="2" fill="#E39D7E"/>
+    <rect x="988" y="262" width="14" height="50" rx="2" fill="#F2E8D5"/>
+    <rect x="1006" y="252" width="16" height="60" rx="2" fill="#5D738E"/>
+    <!-- Small ceramic vase -->
+    <ellipse cx="1064" cy="292" rx="16" ry="20" fill="#EFE8DC"/>
+    <rect x="1057" y="266" width="14" height="12" rx="3" fill="#EFE8DC"/>
+    <!-- Row 2 -->
+    <rect x="954" y="352" width="18" height="54" rx="2" fill="#6D8C7D"/>
+    <rect x="976" y="344" width="16" height="62" rx="2" fill="#D98B6C"/>
+    <rect x="1044" y="358" width="14" height="48" rx="2" fill="#4DB6AC"/>
+    <rect x="1062" y="346" width="18" height="60" rx="2" fill="#F2E8D5"/>
+    <rect x="1082" y="362" width="12" height="44" rx="2" fill="#3B4D66"/>
+    <!-- Row 3 woven storage box -->
+    <rect x="952" y="446" width="130" height="54" rx="6" fill="#D8C2A2"/>
+    <line x1="996" y1="472" x2="1038" y2="472" stroke="#8C7154" stroke-width="6" stroke-linecap="round"/>
+  </g>
+
+  <!-- Potted indoor plant (foreground right-mid) -->
+  <g>
+    <path d="M846,474 Q824,424 794,404 Q832,400 854,442 Z" fill="#5B8F72"/>
+    <path d="M858,470 Q874,404 912,382 Q896,432 868,472 Z" fill="#6CA684"/>
+    <path d="M852,472 Q846,412 856,368 Q878,412 862,472 Z" fill="#4C7D62"/>
+    <polygon points="828,474 888,474 878,534 838,534" fill="#C97352"/>
+    <rect x="822" y="468" width="72" height="12" rx="4" fill="#D98362"/>
+  </g>
+
+  <!-- Minimalist pendant ceiling lamp -->
+  <line x1="768" y1="0" x2="768" y2="96" stroke="#4D423A" stroke-width="4"/>
+  <path d="M726,128 C734,94 802,94 810,128 Z" fill="#F2C88B"/>
+  <ellipse cx="768" cy="128" rx="42" ry="8" fill="#FFF3D1"/>
+</svg>
+</div>
+    <div id="tint-layer"></div>
+    <div id="sprite-wrap">
+      <div id="base-sprite"></div>
+      <div id="outfit-layer"><?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" width="400" height="600" role="img" aria-label="Neutral demo apron outfit layer overlay">
+  <defs>
+    <linearGradient id="apronGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#C88A55"/>
+      <stop offset="100%" stop-color="#9A6234"/>
+    </linearGradient>
+    <linearGradient id="pocketGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#B87A46"/>
+      <stop offset="100%" stop-color="#8C572C"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#1C232F" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Neck/shoulder straps -->
+    <path d="M164,264 L160,322" fill="none" stroke="#8C572C" stroke-width="7"/>
+    <path d="M236,264 L240,322" fill="none" stroke="#8C572C" stroke-width="7"/>
+    <path d="M164,264 L160,322" fill="none" stroke="#1C232F" stroke-width="1.5"/>
+    <path d="M236,264 L240,322" fill="none" stroke="#1C232F" stroke-width="1.5"/>
+    <!-- Waistband ties -->
+    <rect x="130" y="428" width="140" height="14" rx="4" fill="#8C572C"/>
+    <!-- Main apron bib & skirt -->
+    <path d="M150,318 L250,318 L266,546 Q200,560 134,546 Z" fill="url(#apronGrad)"/>
+    <!-- Front pocket -->
+    <path d="M166,456 L234,456 L232,508 Q200,516 168,508 Z" fill="url(#pocketGrad)"/>
+    <!-- Stitch detail -->
+    <line x1="168" y1="466" x2="232" y2="466" stroke="#F6E5D0" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.7"/>
+  </g>
+</svg>
+</div>
+    </div>
+    <div id="dialogue-box">
+      <div class="speaker" id="speaker-name">Demo</div>
+      <div class="reply" id="reply-text"></div>
+    </div>
+  </section>
+
+  <aside class="side">
+    <div class="group">
+      <h2 id="lbl-mood">Mood</h2>
+      <div class="row" id="mood-btns"></div>
+    </div>
+    <div class="group">
+      <h2 id="lbl-time">Time &amp; Light</h2>
+      <div class="row" id="time-btns"></div>
+      <div class="row" id="light-btns" style="margin-top:6px"></div>
+    </div>
+    <div class="group">
+      <h2 id="lbl-outfit">Extras</h2>
+      <div class="row">
+        <button id="btn-apron-toggle"></button>
+        <button id="btn-code-sample"></button>
+      </div>
+    </div>
+    <div class="group">
+      <h2 id="lbl-stage">Stage Zoom (honest poseScale: 1.0)</h2>
+      <div class="row" id="stage-btns"></div>
+    </div>
+    <div class="group">
+      <h2 id="lbl-input">Test Tag &amp; Outfit Verbs</h2>
+      <textarea id="custom-input"></textarea>
+      <button class="apply-btn" id="btn-apply"></button>
+    </div>
+    <div class="metrics" id="metrics"></div>
+    <div class="note" id="foot-note"></div>
+  </aside>
+</main>
+
+<script>
+const SPRITES = {"calm":"\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\u003csvg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 600\" width=\"400\" height=\"600\" role=\"img\" aria-label=\"Neutral geometric mascot sprite - calm\">\n  \u003cdefs>\n    \u003clinearGradient id=\"coatGrad\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      \u003cstop offset=\"0%\" stop-color=\"#F6F2EA\"/>\n      \u003cstop offset=\"100%\" stop-color=\"#E3DACB\"/>\n    \u003c/linearGradient>\n    \u003clinearGradient id=\"shirtGrad\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      \u003cstop offset=\"0%\" stop-color=\"#35465E\"/>\n      \u003cstop offset=\"100%\" stop-color=\"#222E40\"/>\n    \u003c/linearGradient>\n    \u003clinearGradient id=\"hairGrad\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\">\n      \u003cstop offset=\"0%\" stop-color=\"#3B4D66\"/>\n      \u003cstop offset=\"100%\" stop-color=\"#1E2836\"/>\n    \u003c/linearGradient>\n    \u003clinearGradient id=\"faceGrad\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      \u003cstop offset=\"0%\" stop-color=\"#FFFDF9\"/>\n      \u003cstop offset=\"100%\" stop-color=\"#F1E6D8\"/>\n    \u003c/linearGradient>\n    \u003clinearGradient id=\"pantsGrad\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      \u003cstop offset=\"0%\" stop-color=\"#2D3748\"/>\n      \u003cstop offset=\"100%\" stop-color=\"#1C232F\"/>\n    \u003c/linearGradient>\n    \u003clinearGradient id=\"accentGrad\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\">\n      \u003cstop offset=\"0%\" stop-color=\"#4DB6AC\"/>\n      \u003cstop offset=\"100%\" stop-color=\"#2C7A7B\"/>\n    \u003c/linearGradient>\n  \u003c/defs>\n\n  \u003c!-- Subtle torso shadow anchor -->\n  \u003cg stroke=\"#1C232F\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\">\n    \u003c!-- Back hair silhouette -->\n    \u003cpath d=\"M126,158 C118,200 124,232 142,248 L258,248 C276,232 282,200 274,158 C268,108 242,84 200,84 C158,84 132,108 126,158 Z\" fill=\"url(#hairGrad)\"/>\n\n    \u003c!-- Lower body / trousers (thigh-up crop anchored at y=600) -->\n    \u003cpath d=\"M138,448 L262,448 L272,600 L206,600 L200,502 L194,600 L128,600 Z\" fill=\"url(#pantsGrad)\"/>\n\n    \u003c!-- Sleeves / relaxed arms -->\n    \u003cpath d=\"M136,274 C104,284 86,318 82,382 L76,456 C75,470 86,478 98,476 C110,474 116,464 118,450 L126,386 L138,342 Z\" fill=\"url(#coatGrad)\"/>\n    \u003cpath d=\"M264,274 C296,284 314,318 318,382 L324,456 C325,470 314,478 302,476 C290,474 284,464 282,450 L274,386 L262,342 Z\" fill=\"url(#coatGrad)\"/>\n\n    \u003c!-- Inner cuffs / hands -->\n    \u003cpath d=\"M80,456 C78,480 86,496 98,496 C110,496 116,480 116,458 Z\" fill=\"url(#faceGrad)\"/>\n    \u003cpath d=\"M320,456 C322,480 314,496 302,496 C290,496 284,480 284,458 Z\" fill=\"url(#faceGrad)\"/>\n\n    \u003c!-- Inner turtleneck -->\n    \u003cpath d=\"M148,256 L252,256 L262,452 L138,452 Z\" fill=\"url(#shirtGrad)\"/>\n\n    \u003c!-- Cropped open jacket panels -->\n    \u003cpath d=\"M132,272 L176,262 L182,436 L128,432 Z\" fill=\"url(#coatGrad)\"/>\n    \u003cpath d=\"M268,272 L224,262 L218,436 L272,432 Z\" fill=\"url(#coatGrad)\"/>\n\n    \u003c!-- Minimal lapels -->\n    \u003cpath d=\"M150,264 L178,262 L174,322 L144,300 Z\" fill=\"#EFE9DE\"/>\n    \u003cpath d=\"M250,264 L222,262 L226,322 L256,300 Z\" fill=\"#EFE9DE\"/>\n\n    \u003c!-- Belt line -->\n    \u003crect x=\"138\" y=\"440\" width=\"124\" height=\"16\" rx=\"4\" fill=\"#2A3240\"/>\n    \u003crect x=\"188\" y=\"441\" width=\"24\" height=\"14\" rx=\"3\" fill=\"url(#accentGrad)\"/>\n\n    \u003c!-- Geometric chest badge -->\n    \u003cpolygon points=\"242,324 252,334 242,344 232,334\" fill=\"url(#accentGrad)\"/>\n\n    \u003c!-- Neck -->\n    \u003cpath d=\"M180,218 L220,218 L222,266 C210,274 190,274 178,266 Z\" fill=\"url(#faceGrad)\"/>\n    \u003cpath d=\"M178,250 C190,258 210,258 222,250 L222,268 C210,276 190,276 178,268 Z\" fill=\"url(#shirtGrad)\"/>\n\n    \u003c!-- Head group: calm -->\n    \u003cg id=\"head\">\n      \u003c!-- Stylized minimal geometric side ears/headphones trim -->\n      \u003crect x=\"120\" y=\"158\" width=\"14\" height=\"36\" rx=\"7\" fill=\"url(#accentGrad)\"/>\n      \u003crect x=\"266\" y=\"158\" width=\"14\" height=\"36\" rx=\"7\" fill=\"url(#accentGrad)\"/>\n\n      \u003c!-- Face -->\n      \u003cpath d=\"M134,142 C134,104 162,88 200,88 C238,88 266,104 266,142 L266,178 C266,216 236,240 200,240 C164,240 134,216 134,178 Z\" fill=\"url(#faceGrad)\"/>\n\n      \u003c!-- Subtle jaw shadow -->\n      \u003cpath d=\"M148,214 C164,232 236,232 252,214 C242,231 222,239 200,239 C178,239 158,231 148,214 Z\" fill=\"#E3D4C3\" stroke=\"none\"/>\n\n      \u003c!-- Front hair bangs -->\n      \u003cpath d=\"M128,154 C126,108 156,78 200,78 C244,78 274,108 272,154 C264,132 248,120 232,126 C220,130 208,142 200,148 C192,138 178,124 164,124 C146,124 134,136 128,154 Z\" fill=\"url(#hairGrad)\"/>\n\n      \u003c!-- Hairpin geometric accent -->\n      \u003cpolygon points=\"154,114 164,104 174,114 164,124\" fill=\"url(#accentGrad)\"/>\n\n      \u003c!-- Minimal soft cheek warmth -->\n      \u003cellipse cx=\"158\" cy=\"188\" rx=\"11\" ry=\"5\" fill=\"#EFA8A2\" opacity=\"0.28\" stroke=\"none\"/>\n      \u003cellipse cx=\"242\" cy=\"188\" rx=\"11\" ry=\"5\" fill=\"#EFA8A2\" opacity=\"0.28\" stroke=\"none\"/>\n\n      \u003c!-- Eyebrows (calm) -->\n      \u003cpath d=\"M156,154 C164,150 176,150 184,154\" fill=\"none\" stroke=\"#1E2836\" stroke-width=\"3.2\"/>\n      \u003cpath d=\"M216,154 C224,150 236,150 244,154\" fill=\"none\" stroke=\"#1E2836\" stroke-width=\"3.2\"/>\n\n      \u003c!-- Eyes (calm) -->\n      \u003cellipse cx=\"170\" cy=\"171\" rx=\"9\" ry=\"10.5\" fill=\"#1E2836\"/>\n      \u003cellipse cx=\"230\" cy=\"171\" rx=\"9\" ry=\"10.5\" fill=\"#1E2836\"/>\n      \u003ccircle cx=\"170\" cy=\"174\" r=\"4.5\" fill=\"#4DB6AC\" stroke=\"none\"/>\n      \u003ccircle cx=\"230\" cy=\"174\" r=\"4.5\" fill=\"#4DB6AC\" stroke=\"none\"/>\n      \u003ccircle cx=\"167\" cy=\"166\" r=\"2.8\" fill=\"#FFFFFF\" stroke=\"none\"/>\n      \u003ccircle cx=\"227\" cy=\"166\" r=\"2.8\" fill=\"#FFFFFF\" stroke=\"none\"/>\n\n      \u003c!-- Nose dot -->\n      \u003cpath d=\"M199,185 L201,187\" stroke=\"#A69381\" stroke-width=\"2.5\"/>\n\n      \u003c!-- Mouth (calm smile) -->\n      \u003cpath d=\"M188,204 C195,210 205,210 212,204\" fill=\"none\" stroke=\"#1E2836\" stroke-width=\"3\"/>\n    \u003c/g>\n  \u003c/g>\n\u003c/svg>\n","smug":"\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\u003csvg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 600\" width=\"400\" height=\"600\" role=\"img\" aria-label=\"Neutral geometric mascot sprite - smug\">\n  \u003cdefs>\n    \u003clinearGradient id=\"coatGrad\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      \u003cstop offset=\"0%\" stop-color=\"#F6F2EA\"/>\n      \u003cstop offset=\"100%\" stop-color=\"#E3DACB\"/>\n    \u003c/linearGradient>\n    \u003clinearGradient id=\"shirtGrad\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      \u003cstop offset=\"0%\" stop-color=\"#35465E\"/>\n      \u003cstop offset=\"100%\" stop-color=\"#222E40\"/>\n    \u003c/linearGradient>\n    \u003clinearGradient id=\"hairGrad\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\">\n      \u003cstop offset=\"0%\" stop-color=\"#3B4D66\"/>\n      \u003cstop offset=\"100%\" stop-color=\"#1E2836\"/>\n    \u003c/linearGradient>\n    \u003clinearGradient id=\"faceGrad\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      \u003cstop offset=\"0%\" stop-color=\"#FFFDF9\"/>\n      \u003cstop offset=\"100%\" stop-color=\"#F1E6D8\"/>\n    \u003c/linearGradient>\n    \u003clinearGradient id=\"pantsGrad\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      \u003cstop offset=\"0%\" stop-color=\"#2D3748\"/>\n      \u003cstop offset=\"100%\" stop-color=\"#1C232F\"/>\n    \u003c/linearGradient>\n    \u003clinearGradient id=\"accentGrad\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\">\n      \u003cstop offset=\"0%\" stop-color=\"#4DB6AC\"/>\n      \u003cstop offset=\"100%\" stop-color=\"#2C7A7B\"/>\n    \u003c/linearGradient>\n  \u003c/defs>\n\n  \u003cg stroke=\"#1C232F\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\">\n    \u003c!-- Subtle floating confident sparkle cue -->\n    \u003cpath d=\"M306,112 L310,126 L324,130 L310,134 L306,148 L302,134 L288,130 L302,126 Z\" fill=\"#F2C14E\" stroke=\"#1C232F\" stroke-width=\"2\"/>\n    \u003ccircle cx=\"326\" cy=\"108\" r=\"4\" fill=\"#F2C14E\" stroke=\"none\"/>\n\n    \u003c!-- Back hair silhouette -->\n    \u003cpath d=\"M126,158 C118,200 124,232 142,248 L258,248 C276,232 282,200 274,158 C268,108 242,84 200,84 C158,84 132,108 126,158 Z\" fill=\"url(#hairGrad)\"/>\n\n    \u003c!-- Lower body / trousers -->\n    \u003cpath d=\"M138,448 L262,448 L272,600 L206,600 L200,502 L194,600 L128,600 Z\" fill=\"url(#pantsGrad)\"/>\n\n    \u003c!-- Left arm resting at waist, right arm slightly relaxed -->\n    \u003cpath d=\"M136,274 C100,290 78,334 86,386 C92,412 120,428 142,432 L148,402 C132,396 118,386 116,374 C114,352 126,334 138,326 Z\" fill=\"url(#coatGrad)\"/>\n    \u003cpath d=\"M264,274 C296,284 314,318 318,382 L324,456 C325,470 314,478 302,476 C290,474 284,464 282,450 L274,386 L262,342 Z\" fill=\"url(#coatGrad)\"/>\n\n    \u003c!-- Hands -->\n    \u003cellipse cx=\"144\" cy=\"416\" rx=\"14\" ry=\"12\" fill=\"url(#faceGrad)\"/>\n    \u003cpath d=\"M320,456 C322,480 314,496 302,496 C290,496 284,480 284,458 Z\" fill=\"url(#faceGrad)\"/>\n\n    \u003c!-- Inner turtleneck -->\n    \u003cpath d=\"M148,256 L252,256 L262,452 L138,452 Z\" fill=\"url(#shirtGrad)\"/>\n\n    \u003c!-- Cropped open jacket panels -->\n    \u003cpath d=\"M132,272 L176,262 L182,436 L128,432 Z\" fill=\"url(#coatGrad)\"/>\n    \u003cpath d=\"M268,272 L224,262 L218,436 L272,432 Z\" fill=\"url(#coatGrad)\"/>\n\n    \u003c!-- Minimal lapels -->\n    \u003cpath d=\"M150,264 L178,262 L174,322 L144,300 Z\" fill=\"#EFE9DE\"/>\n    \u003cpath d=\"M250,264 L222,262 L226,322 L256,300 Z\" fill=\"#EFE9DE\"/>\n\n    \u003c!-- Belt line -->\n    \u003crect x=\"138\" y=\"440\" width=\"124\" height=\"16\" rx=\"4\" fill=\"#2A3240\"/>\n    \u003crect x=\"188\" y=\"441\" width=\"24\" height=\"14\" rx=\"3\" fill=\"url(#accentGrad)\"/>\n\n    \u003c!-- Geometric chest badge -->\n    \u003cpolygon points=\"242,324 252,334 242,344 232,334\" fill=\"url(#accentGrad)\"/>\n\n    \u003c!-- Neck -->\n    \u003cpath d=\"M180,218 L220,218 L222,266 C210,274 190,274 178,266 Z\" fill=\"url(#faceGrad)\"/>\n    \u003cpath d=\"M178,250 C190,258 210,258 222,250 L222,268 C210,276 190,276 178,268 Z\" fill=\"url(#shirtGrad)\"/>\n\n    \u003c!-- Head group: smug slight tilt -->\n    \u003cg id=\"head\" transform=\"rotate(3 200 220)\">\n      \u003crect x=\"120\" y=\"158\" width=\"14\" height=\"36\" rx=\"7\" fill=\"url(#accentGrad)\"/>\n      \u003crect x=\"266\" y=\"158\" width=\"14\" height=\"36\" rx=\"7\" fill=\"url(#accentGrad)\"/>\n\n      \u003cpath d=\"M134,142 C134,104 162,88 200,88 C238,88 266,104 266,142 L266,178 C266,216 236,240 200,240 C164,240 134,216 134,178 Z\" fill=\"url(#faceGrad)\"/>\n      \u003cpath d=\"M148,214 C164,232 236,232 252,214 C242,231 222,239 200,239 C178,239 158,231 148,214 Z\" fill=\"#E3D4C3\" stroke=\"none\"/>\n\n      \u003c!-- Front hair bangs -->\n      \u003cpath d=\"M128,154 C126,108 156,78 200,78 C244,78 274,108 272,154 C264,132 248,120 232,126 C220,130 208,142 200,148 C192,138 178,124 164,124 C146,124 134,136 128,154 Z\" fill=\"url(#hairGrad)\"/>\n      \u003cpolygon points=\"154,114 164,104 174,114 164,124\" fill=\"url(#accentGrad)\"/>\n\n      \u003c!-- Asymmetrical raised eyebrow (smug) -->\n      \u003cpath d=\"M154,158 C164,157 174,157 184,158\" fill=\"none\" stroke=\"#1E2836\" stroke-width=\"3.4\"/>\n      \u003cpath d=\"M214,154 C224,144 238,143 248,151\" fill=\"none\" stroke=\"#1E2836\" stroke-width=\"3.4\"/>\n\n      \u003c!-- Half-lidded confident eyes -->\n      \u003cpath d=\"M157,171 C164,166 177,166 183,171 C182,178 177,181 170,181 C163,181 158,178 157,171 Z\" fill=\"#1E2836\"/>\n      \u003cpath d=\"M217,171 C224,166 237,166 243,171 C242,178 237,181 230,181 C223,181 218,178 217,171 Z\" fill=\"#1E2836\"/>\n      \u003ccircle cx=\"174\" cy=\"174\" r=\"3.6\" fill=\"#4DB6AC\" stroke=\"none\"/>\n      \u003ccircle cx=\"234\" cy=\"174\" r=\"3.6\" fill=\"#4DB6AC\" stroke=\"none\"/>\n      \u003ccircle cx=\"166\" cy=\"170\" r=\"2.2\" fill=\"#FFFFFF\" stroke=\"none\"/>\n      \u003ccircle cx=\"226\" cy=\"170\" r=\"2.2\" fill=\"#FFFFFF\" stroke=\"none\"/>\n      \u003c!-- Heavy upper eyelids -->\n      \u003cpath d=\"M154,169 L186,169\" stroke=\"#1E2836\" stroke-width=\"4.2\"/>\n      \u003cpath d=\"M214,169 L246,169\" stroke=\"#1E2836\" stroke-width=\"4.2\"/>\n\n      \u003c!-- Nose dot -->\n      \u003cpath d=\"M199,185 L201,187\" stroke=\"#A69381\" stroke-width=\"2.5\"/>\n\n      \u003c!-- Smug asymmetrical smirk -->\n      \u003cpath d=\"M188,205 C199,207 210,203 218,197\" fill=\"none\" stroke=\"#1E2836\" stroke-width=\"3.2\"/>\n      \u003cpath d=\"M216,195 L221,199\" fill=\"none\" stroke=\"#1E2836\" stroke-width=\"2.4\"/>\n    \u003c/g>\n  \u003c/g>\n\u003c/svg>\n","shy":"\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\u003csvg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 600\" width=\"400\" height=\"600\" role=\"img\" aria-label=\"Neutral geometric mascot sprite - shy\">\n  \u003cdefs>\n    \u003clinearGradient id=\"coatGrad\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      \u003cstop offset=\"0%\" stop-color=\"#F6F2EA\"/>\n      \u003cstop offset=\"100%\" stop-color=\"#E3DACB\"/>\n    \u003c/linearGradient>\n    \u003clinearGradient id=\"shirtGrad\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      \u003cstop offset=\"0%\" stop-color=\"#35465E\"/>\n      \u003cstop offset=\"100%\" stop-color=\"#222E40\"/>\n    \u003c/linearGradient>\n    \u003clinearGradient id=\"hairGrad\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\">\n      \u003cstop offset=\"0%\" stop-color=\"#3B4D66\"/>\n      \u003cstop offset=\"100%\" stop-color=\"#1E2836\"/>\n    \u003c/linearGradient>\n    \u003clinearGradient id=\"faceGrad\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      \u003cstop offset=\"0%\" stop-color=\"#FFFDF9\"/>\n      \u003cstop offset=\"100%\" stop-color=\"#F1E6D8\"/>\n    \u003c/linearGradient>\n    \u003clinearGradient id=\"pantsGrad\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      \u003cstop offset=\"0%\" stop-color=\"#2D3748\"/>\n      \u003cstop offset=\"100%\" stop-color=\"#1C232F\"/>\n    \u003c/linearGradient>\n    \u003clinearGradient id=\"accentGrad\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\">\n      \u003cstop offset=\"0%\" stop-color=\"#4DB6AC\"/>\n      \u003cstop offset=\"100%\" stop-color=\"#2C7A7B\"/>\n    \u003c/linearGradient>\n  \u003c/defs>\n\n  \u003cg stroke=\"#1C232F\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\">\n    \u003c!-- Subtle shy floating cue -->\n    \u003cg stroke=\"#E57373\" stroke-width=\"2.4\" fill=\"none\" opacity=\"0.8\">\n      \u003cpath d=\"M98,144 C104,136 112,136 114,144\"/>\n      \u003cpath d=\"M92,158 C98,150 106,150 108,158\"/>\n    \u003c/g>\n\n    \u003c!-- Back hair silhouette -->\n    \u003cpath d=\"M126,158 C118,200 124,232 142,248 L258,248 C276,232 282,200 274,158 C268,108 242,84 200,84 C158,84 132,108 126,158 Z\" fill=\"url(#hairGrad)\"/>\n\n    \u003c!-- Lower body / trousers -->\n    \u003cpath d=\"M138,448 L262,448 L272,600 L206,600 L200,502 L194,600 L128,600 Z\" fill=\"url(#pantsGrad)\"/>\n\n    \u003c!-- Inward shy arms tucked slightly in front -->\n    \u003cpath d=\"M138,274 C112,292 102,334 114,380 C122,402 152,412 182,410 L184,380 C162,380 144,370 140,356 C136,340 138,324 142,316 Z\" fill=\"url(#coatGrad)\"/>\n    \u003cpath d=\"M262,274 C288,292 298,334 286,380 C278,402 248,412 218,410 L216,380 C238,380 256,370 260,356 C264,340 262,324 258,316 Z\" fill=\"url(#coatGrad)\"/>\n\n    \u003c!-- Inner turtleneck -->\n    \u003cpath d=\"M148,256 L252,256 L262,452 L138,452 Z\" fill=\"url(#shirtGrad)\"/>\n\n    \u003c!-- Cropped open jacket panels -->\n    \u003cpath d=\"M132,272 L176,262 L182,436 L128,432 Z\" fill=\"url(#coatGrad)\"/>\n    \u003cpath d=\"M268,272 L224,262 L218,436 L272,432 Z\" fill=\"url(#coatGrad)\"/>\n\n    \u003c!-- Minimal lapels -->\n    \u003cpath d=\"M150,264 L178,262 L174,322 L144,300 Z\" fill=\"#EFE9DE\"/>\n    \u003cpath d=\"M250,264 L222,262 L226,322 L256,300 Z\" fill=\"#EFE9DE\"/>\n\n    \u003c!-- Belt line -->\n    \u003crect x=\"138\" y=\"440\" width=\"124\" height=\"16\" rx=\"4\" fill=\"#2A3240\"/>\n    \u003crect x=\"188\" y=\"441\" width=\"24\" height=\"14\" rx=\"3\" fill=\"url(#accentGrad)\"/>\n\n    \u003c!-- Geometric chest badge -->\n    \u003cpolygon points=\"242,324 252,334 242,344 232,334\" fill=\"url(#accentGrad)\"/>\n\n    \u003c!-- Hands clasped lightly near center -->\n    \u003cellipse cx=\"188\" cy=\"396\" rx=\"15\" ry=\"12\" fill=\"url(#faceGrad)\"/>\n    \u003cellipse cx=\"212\" cy=\"396\" rx=\"15\" ry=\"12\" fill=\"url(#faceGrad)\"/>\n\n    \u003c!-- Neck -->\n    \u003cpath d=\"M180,218 L220,218 L222,266 C210,274 190,274 178,266 Z\" fill=\"url(#faceGrad)\"/>\n    \u003cpath d=\"M178,250 C190,258 210,258 222,250 L222,268 C210,276 190,276 178,268 Z\" fill=\"url(#shirtGrad)\"/>\n\n    \u003c!-- Head group: shy slight inward tilt -->\n    \u003cg id=\"head\" transform=\"rotate(-3 200 220)\">\n      \u003crect x=\"120\" y=\"158\" width=\"14\" height=\"36\" rx=\"7\" fill=\"url(#accentGrad)\"/>\n      \u003crect x=\"266\" y=\"158\" width=\"14\" height=\"36\" rx=\"7\" fill=\"url(#accentGrad)\"/>\n\n      \u003cpath d=\"M134,142 C134,104 162,88 200,88 C238,88 266,104 266,142 L266,178 C266,216 236,240 200,240 C164,240 134,216 134,178 Z\" fill=\"url(#faceGrad)\"/>\n      \u003cpath d=\"M148,214 C164,232 236,232 252,214 C242,231 222,239 200,239 C178,239 158,231 148,214 Z\" fill=\"#E3D4C3\" stroke=\"none\"/>\n\n      \u003c!-- Front hair bangs -->\n      \u003cpath d=\"M128,154 C126,108 156,78 200,78 C244,78 274,108 272,154 C264,132 248,120 232,126 C220,130 208,142 200,148 C192,138 178,124 164,124 C146,124 134,136 128,154 Z\" fill=\"url(#hairGrad)\"/>\n      \u003cpolygon points=\"154,114 164,104 174,114 164,124\" fill=\"url(#accentGrad)\"/>\n\n      \u003c!-- Prominent rosy blush + diagonal hatch marks -->\n      \u003cellipse cx=\"158\" cy=\"188\" rx=\"18\" ry=\"8\" fill=\"#F28B82\" opacity=\"0.58\" stroke=\"none\"/>\n      \u003cellipse cx=\"242\" cy=\"188\" rx=\"18\" ry=\"8\" fill=\"#F28B82\" opacity=\"0.58\" stroke=\"none\"/>\n      \u003cg stroke=\"#D96B62\" stroke-width=\"2\" opacity=\"0.75\">\n        \u003cline x1=\"150\" y1=\"191\" x2=\"154\" y2=\"185\"/>\n        \u003cline x1=\"157\" y1=\"191\" x2=\"161\" y2=\"185\"/>\n        \u003cline x1=\"164\" y1=\"191\" x2=\"168\" y2=\"185\"/>\n        \u003cline x1=\"232\" y1=\"191\" x2=\"236\" y2=\"185\"/>\n        \u003cline x1=\"239\" y1=\"191\" x2=\"243\" y2=\"185\"/>\n        \u003cline x1=\"246\" y1=\"191\" x2=\"250\" y2=\"185\"/>\n      \u003c/g>\n\n      \u003c!-- Bashful upward-inner eyebrows -->\n      \u003cpath d=\"M155,157 C163,152 174,147 183,146\" fill=\"none\" stroke=\"#1E2836\" stroke-width=\"3\"/>\n      \u003cpath d=\"M245,157 C237,152 226,147 217,146\" fill=\"none\" stroke=\"#1E2836\" stroke-width=\"3\"/>\n\n      \u003c!-- Slightly averted wide glossy eyes -->\n      \u003cellipse cx=\"170\" cy=\"171\" rx=\"9.5\" ry=\"11\" fill=\"#1E2836\"/>\n      \u003cellipse cx=\"230\" cy=\"171\" rx=\"9.5\" ry=\"11\" fill=\"#1E2836\"/>\n      \u003ccircle cx=\"166\" cy=\"174\" r=\"4.5\" fill=\"#4DB6AC\" stroke=\"none\"/>\n      \u003ccircle cx=\"226\" cy=\"174\" r=\"4.5\" fill=\"#4DB6AC\" stroke=\"none\"/>\n      \u003ccircle cx=\"166\" cy=\"165\" r=\"3\" fill=\"#FFFFFF\" stroke=\"none\"/>\n      \u003ccircle cx=\"226\" cy=\"165\" r=\"3\" fill=\"#FFFFFF\" stroke=\"none\"/>\n      \u003ccircle cx=\"173\" cy=\"177\" r=\"1.5\" fill=\"#FFFFFF\" stroke=\"none\"/>\n      \u003ccircle cx=\"233\" cy=\"177\" r=\"1.5\" fill=\"#FFFFFF\" stroke=\"none\"/>\n\n      \u003c!-- Nose dot -->\n      \u003cpath d=\"M199,185 L201,187\" stroke=\"#A69381\" stroke-width=\"2.5\"/>\n\n      \u003c!-- Small flustered wavy mouth -->\n      \u003cpath d=\"M191,205 C195,201 198,207 201,204 C204,201 207,207 210,204\" fill=\"none\" stroke=\"#1E2836\" stroke-width=\"2.8\"/>\n    \u003c/g>\n  \u003c/g>\n\u003c/svg>\n","angry":"\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\u003csvg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 600\" width=\"400\" height=\"600\" role=\"img\" aria-label=\"Neutral geometric mascot sprite - angry\">\n  \u003cdefs>\n    \u003clinearGradient id=\"coatGrad\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      \u003cstop offset=\"0%\" stop-color=\"#F6F2EA\"/>\n      \u003cstop offset=\"100%\" stop-color=\"#E3DACB\"/>\n    \u003c/linearGradient>\n    \u003clinearGradient id=\"shirtGrad\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      \u003cstop offset=\"0%\" stop-color=\"#35465E\"/>\n      \u003cstop offset=\"100%\" stop-color=\"#222E40\"/>\n    \u003c/linearGradient>\n    \u003clinearGradient id=\"hairGrad\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\">\n      \u003cstop offset=\"0%\" stop-color=\"#3B4D66\"/>\n      \u003cstop offset=\"100%\" stop-color=\"#1E2836\"/>\n    \u003c/linearGradient>\n    \u003clinearGradient id=\"faceGrad\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      \u003cstop offset=\"0%\" stop-color=\"#FFFDF9\"/>\n      \u003cstop offset=\"100%\" stop-color=\"#EFE0D2\"/>\n    \u003c/linearGradient>\n    \u003clinearGradient id=\"pantsGrad\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      \u003cstop offset=\"0%\" stop-color=\"#2D3748\"/>\n      \u003cstop offset=\"100%\" stop-color=\"#1C232F\"/>\n    \u003c/linearGradient>\n    \u003clinearGradient id=\"accentGrad\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\">\n      \u003cstop offset=\"0%\" stop-color=\"#4DB6AC\"/>\n      \u003cstop offset=\"100%\" stop-color=\"#2C7A7B\"/>\n    \u003c/linearGradient>\n  \u003c/defs>\n\n  \u003cg stroke=\"#1C232F\" stroke-width=\"3\" stroke-linejoin=\"round\" stroke-linecap=\"round\">\n    \u003c!-- Anger accent strokes & stylized vein mark -->\n    \u003cg stroke=\"#D94B43\" stroke-width=\"3.2\" fill=\"none\">\n      \u003cpath d=\"M276,102 C282,110 282,114 290,116\"/>\n      \u003cpath d=\"M298,100 C292,108 292,112 290,116\"/>\n      \u003cpath d=\"M278,128 C286,120 290,120 296,126\"/>\n      \u003cpath d=\"M292,130 C290,122 294,118 302,118\"/>\n    \u003c/g>\n    \u003cg stroke=\"#D94B43\" stroke-width=\"2.6\" opacity=\"0.8\">\n      \u003cline x1=\"88\" y1=\"122\" x2=\"108\" y2=\"132\"/>\n      \u003cline x1=\"82\" y1=\"138\" x2=\"104\" y2=\"142\"/>\n    \u003c/g>\n\n    \u003c!-- Back hair silhouette -->\n    \u003cpath d=\"M126,158 C118,200 124,232 142,248 L258,248 C276,232 282,200 274,158 C268,108 242,84 200,84 C158,84 132,108 126,158 Z\" fill=\"url(#hairGrad)\"/>\n\n    \u003c!-- Lower body / trousers -->\n    \u003cpath d=\"M138,448 L262,448 L272,600 L206,600 L200,502 L194,600 L128,600 Z\" fill=\"url(#pantsGrad)\"/>\n\n    \u003c!-- Tense clenched arms slightly flared -->\n    \u003cpath d=\"M134,272 C98,284 74,322 72,388 L74,454 C76,468 88,476 100,472 C112,468 118,456 118,442 L122,382 L136,338 Z\" fill=\"url(#coatGrad)\"/>\n    \u003cpath d=\"M266,272 C302,284 326,322 328,388 L326,454 C324,468 312,476 300,472 C288,468 282,456 282,442 L278,382 L264,338 Z\" fill=\"url(#coatGrad)\"/>\n\n    \u003c!-- Clenched fists -->\n    \u003ccircle cx=\"92\" cy=\"466\" r=\"18\" fill=\"url(#faceGrad)\"/>\n    \u003ccircle cx=\"308\" cy=\"466\" r=\"18\" fill=\"url(#faceGrad)\"/>\n\n    \u003c!-- Inner turtleneck -->\n    \u003cpath d=\"M148,256 L252,256 L262,452 L138,452 Z\" fill=\"url(#shirtGrad)\"/>\n\n    \u003c!-- Cropped open jacket panels -->\n    \u003cpath d=\"M132,272 L176,262 L182,436 L128,432 Z\" fill=\"url(#coatGrad)\"/>\n    \u003cpath d=\"M268,272 L224,262 L218,436 L272,432 Z\" fill=\"url(#coatGrad)\"/>\n\n    \u003c!-- Minimal lapels -->\n    \u003cpath d=\"M150,264 L178,262 L174,322 L144,300 Z\" fill=\"#EFE9DE\"/>\n    \u003cpath d=\"M250,264 L222,262 L226,322 L256,300 Z\" fill=\"#EFE9DE\"/>\n\n    \u003c!-- Belt line -->\n    \u003crect x=\"138\" y=\"440\" width=\"124\" height=\"16\" rx=\"4\" fill=\"#2A3240\"/>\n    \u003crect x=\"188\" y=\"441\" width=\"24\" height=\"14\" rx=\"3\" fill=\"url(#accentGrad)\"/>\n\n    \u003c!-- Geometric chest badge -->\n    \u003cpolygon points=\"242,324 252,334 242,344 232,334\" fill=\"url(#accentGrad)\"/>\n\n    \u003c!-- Neck -->\n    \u003cpath d=\"M180,218 L220,218 L222,266 C210,274 190,274 178,266 Z\" fill=\"url(#faceGrad)\"/>\n    \u003cpath d=\"M178,250 C190,258 210,258 222,250 L222,268 C210,276 190,276 178,268 Z\" fill=\"url(#shirtGrad)\"/>\n\n    \u003c!-- Head group: angry -->\n    \u003cg id=\"head\">\n      \u003crect x=\"120\" y=\"158\" width=\"14\" height=\"36\" rx=\"7\" fill=\"url(#accentGrad)\"/>\n      \u003crect x=\"266\" y=\"158\" width=\"14\" height=\"36\" rx=\"7\" fill=\"url(#accentGrad)\"/>\n\n      \u003cpath d=\"M134,142 C134,104 162,88 200,88 C238,88 266,104 266,142 L266,178 C266,216 236,240 200,240 C164,240 134,216 134,178 Z\" fill=\"url(#faceGrad)\"/>\n      \u003c!-- Slight dramatic forehead shadow -->\n      \u003cpath d=\"M136,146 C158,162 242,162 264,146 L264,126 C242,102 158,102 136,126 Z\" fill=\"#C9B7A7\" opacity=\"0.45\" stroke=\"none\"/>\n      \u003cpath d=\"M148,214 C164,232 236,232 252,214 C242,231 222,239 200,239 C178,239 158,231 148,214 Z\" fill=\"#E3D4C3\" stroke=\"none\"/>\n\n      \u003c!-- Front hair bangs -->\n      \u003cpath d=\"M128,154 C126,108 156,78 200,78 C244,78 274,108 272,154 C264,132 248,120 232,126 C220,130 208,142 200,148 C192,138 178,124 164,124 C146,124 134,136 128,154 Z\" fill=\"url(#hairGrad)\"/>\n      \u003cpolygon points=\"154,114 164,104 174,114 164,124\" fill=\"url(#accentGrad)\"/>\n\n      \u003c!-- Sharp furrowed V eyebrows -->\n      \u003cpath d=\"M152,146 L186,160\" fill=\"none\" stroke=\"#1E2836\" stroke-width=\"4.2\"/>\n      \u003cpath d=\"M248,146 L214,160\" fill=\"none\" stroke=\"#1E2836\" stroke-width=\"4.2\"/>\n\n      \u003c!-- Narrowed intense eyes -->\n      \u003cpath d=\"M157,168 L184,172 C182,179 176,182 169,182 C162,182 157,176 157,168 Z\" fill=\"#1E2836\"/>\n      \u003cpath d=\"M243,168 L216,172 C218,179 224,182 231,182 C238,182 243,176 243,168 Z\" fill=\"#1E2836\"/>\n      \u003ccircle cx=\"171\" cy=\"175\" r=\"3.4\" fill=\"#E57373\" stroke=\"none\"/>\n      \u003ccircle cx=\"229\" cy=\"175\" r=\"3.4\" fill=\"#E57373\" stroke=\"none\"/>\n      \u003ccircle cx=\"166\" cy=\"172\" r=\"1.9\" fill=\"#FFFFFF\" stroke=\"none\"/>\n      \u003ccircle cx=\"225\" cy=\"172\" r=\"1.9\" fill=\"#FFFFFF\" stroke=\"none\"/>\n\n      \u003c!-- Nose shadow -->\n      \u003cpath d=\"M198,184 L202,188\" stroke=\"#8C7868\" stroke-width=\"2.5\"/>\n\n      \u003c!-- Taut frowning mouth -->\n      \u003cpath d=\"M182,210 C191,200 209,200 218,210\" fill=\"none\" stroke=\"#1E2836\" stroke-width=\"3.6\"/>\n    \u003c/g>\n  \u003c/g>\n\u003c/svg>\n"};
+const I18N = {
+  en: {
+    mood: 'Mood', time: 'Time & Light', outfit: 'Layers & Guard',
+    stage: 'Stage Zoom (honest poseScale: 1.0)', input: 'Test Tag & Outfit Verbs',
+    apply: 'Apply Message', apronOn: 'Overlay layer: ON', apronOff: 'Overlay layer: OFF',
+    codeBtn: 'Show <code> guard',
+    defaultReply: 'Pure inline SVG demo — zero AI art, zero external requests. Try toggling the apron layer or editing the message tag on the right.',
+    codeReply: 'Hidden tag stripped! Inline code like <code>[Scene: Room | Night | Off | Standing | Angry | Close]</code> stays untouched inside code blocks.',
+    placeholder: 'She puts on her apron and smiles warmly.\n[Scene: Room | Evening | On | Standing | Smug | Trust]',
+    moods: [['calm','Calm'],['smug','Smug'],['shy','Shy'],['angry','Angry']],
+    times: [['morning','Morning'],['day','Day'],['evening','Evening'],['night','Night']],
+    lights: [['on','Light On'],['off','Light Off']],
+    stages: [['intro','Intro (1.00)'],['trust','Trust (1.03)'],['close','Close (1.05)']],
+    note: 'Open locally in any browser. WebP-first resolution and requestIdleCallback preloading activate automatically inside SillyTavern with assets_manifest.json.'
+  },
+  ru: {
+    mood: 'Эмоция', time: 'Время и свет', outfit: 'Слои и защита тега',
+    stage: 'Зум (честный poseScale: 1.0)', input: 'Тест тега и глаголов одежды',
+    apply: 'Применить сообщение', apronOn: 'Слой одежды: ВКЛ', apronOff: 'Слой одежды: ВЫКЛ',
+    codeBtn: 'Тест защиты <code>',
+    defaultReply: 'Чистое SVG-демо без AI-арта и внешних запросов. Пощёлкай слой фартука или впиши своё сообщение с тегом справа.',
+    codeReply: 'Скрытый тег вырезан! А пример внутри <code>[Сцена: Комната | Ночь | Выкл | Стоит | Злая | Близко]</code> остаётся нетронутым.',
+    placeholder: 'Она надела фартук и тепло улыбнулась.\n[Сцена: Комната | Вечер | Вкл | Стоит | Ухмыляется | Доверие]',
+    moods: [['calm','Спокойная'],['smug','Ухмыляется'],['shy','Смущённая'],['angry','Злая']],
+    times: [['morning','Утро'],['day','День'],['evening','Вечер'],['night','Ночь']],
+    lights: [['on','Свет Вкл'],['off','Свет Выкл']],
+    stages: [['intro','Знакомство (1.00)'],['trust','Доверие (1.03)'],['close','Близко (1.05)']],
+    note: 'Работает оффлайн в любом браузере. Приоритет WebP и ленивый preload через requestIdleCallback включаются внутри SillyTavern с assets_manifest.json.'
+  }
+};
+
+const state = {
+  lang: 'en', mood: 'calm', time: 'day', light: 'on', stage: 'intro', apron: false, showCode: false, customText: ''
+};
+
+const STAGE_ZOOM = { intro: 0, trust: 0.03, close: 0.05 };
+const ON_RE = /(?:\b(?:puts?|putting|ties?|tying|wears?|wearing)\b[^.!?\n]{0,20}\bapron\b|(?:^|[^\p{L}])(?:надел|надева|одел|одева|накин|завяз)\p{L}*\s+(?:\p{L}+\s+){0,2}фартук)/giu;
+const OFF_RE = /(?:\b(?:takes?|taking|unties?|untying|removes?|removing)\b[^.!?\n]{0,20}\bapron\b|(?:^|[^\p{L}])(?:снял|сняв|снима|развяз|стяг|стян|сброс)\p{L}*\s+(?:\p{L}+\s+){0,2}фартук)/giu;
+
+function lastEnd(re, text) {
+  re.lastIndex = 0; let last = -1, m;
+  while ((m = re.exec(text)) !== null) { last = m.index + m[0].length; if (!m[0].length) re.lastIndex++; }
+  return last;
+}
+
+function getFilter() {
+  if (state.time === 'morning') return { f: 'brightness(0.98) saturate(1.06)', t: 'linear-gradient(180deg, rgba(255,205,165,0.12), rgba(255,175,130,0.16))' };
+  if (state.time === 'day') return { f: state.light === 'off' ? 'brightness(0.84)' : 'none', t: 'transparent' };
+  if (state.time === 'evening') return { f: 'brightness(0.78) sepia(0.24) saturate(1.18)', t: 'linear-gradient(180deg, rgba(255,110,60,0.22), rgba(45,20,60,0.34))' };
+  if (state.light === 'on') return { f: 'brightness(0.76) sepia(0.12) contrast(1.05)', t: 'linear-gradient(180deg, rgba(255,215,150,0.10), rgba(15,15,30,0.36))' };
+  return { f: 'brightness(0.42) saturate(0.78) contrast(1.08)', t: 'linear-gradient(180deg, rgba(12,18,45,0.52), rgba(6,8,22,0.70))' };
+}
+
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function renderButtons(container, pairs, current, onClick) {
+  container.replaceChildren();
+  for (const [val, label] of pairs) {
+    const b = document.createElement('button');
+    b.textContent = label;
+    if (val === current) b.classList.add('active');
+    b.addEventListener('click', () => onClick(val));
+    container.appendChild(b);
+  }
+}
+
+function render() {
+  const t = I18N[state.lang];
+  document.documentElement.lang = state.lang;
+  for (const b of document.querySelectorAll('.lang-toggle button')) {
+    b.classList.toggle('active', b.dataset.lang === state.lang);
+  }
+  document.getElementById('lbl-mood').textContent = t.mood;
+  document.getElementById('lbl-time').textContent = t.time;
+  document.getElementById('lbl-outfit').textContent = t.outfit;
+  document.getElementById('lbl-stage').textContent = t.stage;
+  document.getElementById('lbl-input').textContent = t.input;
+  document.getElementById('btn-apply').textContent = t.apply;
+  document.getElementById('btn-code-sample').textContent = t.codeBtn;
+  document.getElementById('foot-note').textContent = t.note;
+  document.getElementById('custom-input').placeholder = t.placeholder;
+
+  const apronBtn = document.getElementById('btn-apron-toggle');
+  apronBtn.textContent = state.apron ? t.apronOn : t.apronOff;
+  apronBtn.classList.toggle('active', state.apron);
+
+  renderButtons(document.getElementById('mood-btns'), t.moods, state.mood, (v) => { state.mood = v; render(); });
+  renderButtons(document.getElementById('time-btns'), t.times, state.time, (v) => { state.time = v; render(); });
+  renderButtons(document.getElementById('light-btns'), t.lights, state.light, (v) => { state.light = v; render(); });
+  renderButtons(document.getElementById('stage-btns'), t.stages, state.stage, (v) => { state.stage = v; render(); });
+
+  const fx = getFilter();
+  document.getElementById('bg-layer').style.filter = fx.f;
+  document.getElementById('tint-layer').style.background = fx.t;
+  document.getElementById('base-sprite').innerHTML = SPRITES[state.mood] || SPRITES.calm;
+  document.getElementById('outfit-layer').classList.toggle('is-active', state.apron);
+  const scale = 1.0 + (STAGE_ZOOM[state.stage] || 0);
+  document.getElementById('sprite-wrap').style.transform = 'translateX(-50%) scale(' + scale.toFixed(2) + ')';
+
+  const badge = (state.lang === 'ru' ? 'Комната' : 'Room') + ' · ' + state.time + ' · ' + state.light + ' · ' + state.mood + (state.apron ? ' · apron' : '');
+  document.getElementById('hud-badge').textContent = badge;
+  const replyEl = document.getElementById('reply-text');
+  if (state.showCode) replyEl.innerHTML = t.codeReply;
+  else if (state.customText) replyEl.innerHTML = esc(state.customText).replace(/\n/g, '<br>');
+  else replyEl.textContent = t.defaultReply;
+
+  document.getElementById('metrics').textContent =
+    'poseScale: 1.00 | zoom: +' + (STAGE_ZOOM[state.stage] || 0).toFixed(2) +
+    '\noutfitLayers: [' + (state.apron ? 'apron' : '') + '] | assets: SVG (0 KB raster)';
+}
+
+function applyMessage() {
+  const raw = document.getElementById('custom-input').value || document.getElementById('custom-input').placeholder;
+  const tagRe = /\[\s*(?:Scene|Сцена)\s*:\s*([^\]]+)\]/gi;
+  for (const m of raw.matchAll(tagRe)) {
+    const body = m[1].toLowerCase();
+    if (/morning|утр/.test(body)) state.time = 'morning';
+    else if (/evening|вечер/.test(body)) state.time = 'evening';
+    else if (/night|ноч/.test(body)) state.time = 'night';
+    else if (/day|день/.test(body)) state.time = 'day';
+    if (/off|выкл/.test(body)) state.light = 'off';
+    else if (/on|вкл/.test(body)) state.light = 'on';
+    if (/smug|ухмыл/.test(body)) state.mood = 'smug';
+    else if (/shy|смущ/.test(body)) state.mood = 'shy';
+    else if (/angry|зл/.test(body)) state.mood = 'angry';
+    else if (/calm|спокой/.test(body)) state.mood = 'calm';
+    if (/close|близ/.test(body)) state.stage = 'close';
+    else if (/trust|довер/.test(body)) state.stage = 'trust';
+    else if (/intro|знаком/.test(body)) state.stage = 'intro';
+  }
+  const stripped = raw.replace(tagRe, '').trim();
+  const onEnd = lastEnd(ON_RE, stripped);
+  const offEnd = lastEnd(OFF_RE, stripped);
+  if (onEnd > offEnd) state.apron = true;
+  else if (offEnd > onEnd) state.apron = false;
+  state.showCode = false;
+  state.customText = stripped;
+  render();
+}
+
+for (const b of document.querySelectorAll('.lang-toggle button')) {
+  b.addEventListener('click', () => { state.lang = b.dataset.lang; state.showCode = false; render(); });
+}
+document.getElementById('btn-apron-toggle').addEventListener('click', () => { state.apron = !state.apron; render(); });
+document.getElementById('btn-code-sample').addEventListener('click', () => { state.showCode = !state.showCode; render(); });
+document.getElementById('btn-apply').addEventListener('click', applyMessage);
+
+render();
+</script>
+</body>
+</html>

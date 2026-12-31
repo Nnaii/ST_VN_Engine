@@ -1,0 +1,8 @@
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+*.bak
+node_modules/
+my_char*.json
+visual_sync_mychar*.js

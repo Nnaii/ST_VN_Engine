@@ -1,0 +1,75 @@
+{
+  "id": "demo",
+  "lang": "en",
+  "tagNames": ["Scene"],
+  "spriteFolder": "Demo",
+  "matchNames": ["demo"],
+  "heightVh": 86,
+  "mobileHeightVh": 60,
+  "defaultSprite": "calm.svg",
+  "sittingSprite": null,
+  "streetFallbackSprite": null,
+  "fallbackBg": "demo_room_day.svg",
+  "bgExts": ["webp", "png", "jpg", "svg"],
+  "outdoorLocs": ["street", "park"],
+  "sharedLocMap": {
+    "street": "shared_street",
+    "park": "shared_park",
+    "cafe": "shared_cafe",
+    "coffee": "shared_cafe",
+    "cafeteria": "shared_cafe"
+  },
+  "defaultMood": "calm",
+  "pulseMoods": ["panic", "angry", "shy", "smug"],
+  "defaultScene": {
+    "loc": "room",
+    "time": "day",
+    "light": "on",
+    "pose": "standing",
+    "mood": "calm",
+    "stage": "intro"
+  },
+  "locToFile": {
+    "room": "demo_room",
+    "street": "shared_street",
+    "park": "shared_park",
+    "cafe": "shared_cafe"
+  },
+  "locRules": [
+    ["\\bpark\\b", "park"],
+    ["\\b(street|outside|road|alley)\\b", "street"],
+    ["\\b(cafe|coffee\\s*shop|cafeteria|diner)\\b", "cafe"],
+    ["\\b(room|bedroom|living\\s*room|home|apartment)\\b", "room"]
+  ],
+  "moodRules": [
+    ["\\b(smug|teasing|playful|grin|smirk|cocky|flirt)\\b", "smug"],
+    ["\\b(shy|blush|embarrassed|flustered|nervous|awkward)\\b", "shy"],
+    ["\\b(angry|mad|annoyed|upset|frown|glare|irritated)\\b", "angry"],
+    ["\\b(panic|scared|startled|afraid|terrified|anxious)\\b", "panic"],
+    ["\\b(calm|neutral|relaxed|composed|normal)\\b", "calm"]
+  ],
+  "stageRules": [
+    ["\\bclose\\b", "close"],
+    ["\\btrust\\b", "trust"],
+    ["\\b(intro|stranger|distant)\\b", "intro"]
+  ],
+  "moodToSprite": {
+    "smug": "smug.svg",
+    "shy": "shy.svg",
+    "angry": "angry.svg",
+    "panic": "angry.svg"
+  },
+  "moodClasses": {
+    "angry": "is-angry",
+    "shy": "is-shy",
+    "panic": "is-panic"
+  },
+  "fxClasses": {
+    "shy": "fx-warm",
+    "panic": "fx-panic"
+  },
+  "stageZoom": {
+    "trust": 0.03,
+    "close": 0.05
+  }
+}

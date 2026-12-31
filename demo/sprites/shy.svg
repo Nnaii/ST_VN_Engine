@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" width="400" height="600" role="img" aria-label="Neutral geometric mascot sprite - shy">
+  <defs>
+    <linearGradient id="coatGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F6F2EA"/>
+      <stop offset="100%" stop-color="#E3DACB"/>
+    </linearGradient>
+    <linearGradient id="shirtGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#35465E"/>
+      <stop offset="100%" stop-color="#222E40"/>
+    </linearGradient>
+    <linearGradient id="hairGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3B4D66"/>
+      <stop offset="100%" stop-color="#1E2836"/>
+    </linearGradient>
+    <linearGradient id="faceGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFDF9"/>
+      <stop offset="100%" stop-color="#F1E6D8"/>
+    </linearGradient>
+    <linearGradient id="pantsGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2D3748"/>
+      <stop offset="100%" stop-color="#1C232F"/>
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4DB6AC"/>
+      <stop offset="100%" stop-color="#2C7A7B"/>
+    </linearGradient>
+  </defs>
+
+  <g stroke="#1C232F" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Subtle shy floating cue -->
+    <g stroke="#E57373" stroke-width="2.4" fill="none" opacity="0.8">
+      <path d="M98,144 C104,136 112,136 114,144"/>
+      <path d="M92,158 C98,150 106,150 108,158"/>
+    </g>
+
+    <!-- Back hair silhouette -->
+    <path d="M126,158 C118,200 124,232 142,248 L258,248 C276,232 282,200 274,158 C268,108 242,84 200,84 C158,84 132,108 126,158 Z" fill="url(#hairGrad)"/>
+
+    <!-- Lower body / trousers -->
+    <path d="M138,448 L262,448 L272,600 L206,600 L200,502 L194,600 L128,600 Z" fill="url(#pantsGrad)"/>
+
+    <!-- Inward shy arms tucked slightly in front -->
+    <path d="M138,274 C112,292 102,334 114,380 C122,402 152,412 182,410 L184,380 C162,380 144,370 140,356 C136,340 138,324 142,316 Z" fill="url(#coatGrad)"/>
+    <path d="M262,274 C288,292 298,334 286,380 C278,402 248,412 218,410 L216,380 C238,380 256,370 260,356 C264,340 262,324 258,316 Z" fill="url(#coatGrad)"/>
+
+    <!-- Inner turtleneck -->
+    <path d="M148,256 L252,256 L262,452 L138,452 Z" fill="url(#shirtGrad)"/>
+
+    <!-- Cropped open jacket panels -->
+    <path d="M132,272 L176,262 L182,436 L128,432 Z" fill="url(#coatGrad)"/>
+    <path d="M268,272 L224,262 L218,436 L272,432 Z" fill="url(#coatGrad)"/>
+
+    <!-- Minimal lapels -->
+    <path d="M150,264 L178,262 L174,322 L144,300 Z" fill="#EFE9DE"/>
+    <path d="M250,264 L222,262 L226,322 L256,300 Z" fill="#EFE9DE"/>
+
+    <!-- Belt line -->
+    <rect x="138" y="440" width="124" height="16" rx="4" fill="#2A3240"/>
+    <rect x="188" y="441" width="24" height="14" rx="3" fill="url(#accentGrad)"/>
+
+    <!-- Geometric chest badge -->
+    <polygon points="242,324 252,334 242,344 232,334" fill="url(#accentGrad)"/>
+
+    <!-- Hands clasped lightly near center -->
+    <ellipse cx="188" cy="396" rx="15" ry="12" fill="url(#faceGrad)"/>
+    <ellipse cx="212" cy="396" rx="15" ry="12" fill="url(#faceGrad)"/>
+
+    <!-- Neck -->
+    <path d="M180,218 L220,218 L222,266 C210,274 190,274 178,266 Z" fill="url(#faceGrad)"/>
+    <path d="M178,250 C190,258 210,258 222,250 L222,268 C210,276 190,276 178,268 Z" fill="url(#shirtGrad)"/>
+
+    <!-- Head group: shy slight inward tilt -->
+    <g id="head" transform="rotate(-3 200 220)">
+      <rect x="120" y="158" width="14" height="36" rx="7" fill="url(#accentGrad)"/>
+      <rect x="266" y="158" width="14" height="36" rx="7" fill="url(#accentGrad)"/>
+
+      <path d="M134,142 C134,104 162,88 200,88 C238,88 266,104 266,142 L266,178 C266,216 236,240 200,240 C164,240 134,216 134,178 Z" fill="url(#faceGrad)"/>
+      <path d="M148,214 C164,232 236,232 252,214 C242,231 222,239 200,239 C178,239 158,231 148,214 Z" fill="#E3D4C3" stroke="none"/>
+
+      <!-- Front hair bangs -->
+      <path d="M128,154 C126,108 156,78 200,78 C244,78 274,108 272,154 C264,132 248,120 232,126 C220,130 208,142 200,148 C192,138 178,124 164,124 C146,124 134,136 128,154 Z" fill="url(#hairGrad)"/>
+      <polygon points="154,114 164,104 174,114 164,124" fill="url(#accentGrad)"/>
+
+      <!-- Prominent rosy blush + diagonal hatch marks -->
+      <ellipse cx="158" cy="188" rx="18" ry="8" fill="#F28B82" opacity="0.58" stroke="none"/>
+      <ellipse cx="242" cy="188" rx="18" ry="8" fill="#F28B82" opacity="0.58" stroke="none"/>
+      <g stroke="#D96B62" stroke-width="2" opacity="0.75">
+        <line x1="150" y1="191" x2="154" y2="185"/>
+        <line x1="157" y1="191" x2="161" y2="185"/>
+        <line x1="164" y1="191" x2="168" y2="185"/>
+        <line x1="232" y1="191" x2="236" y2="185"/>
+        <line x1="239" y1="191" x2="243" y2="185"/>
+        <line x1="246" y1="191" x2="250" y2="185"/>
+      </g>
+
+      <!-- Bashful upward-inner eyebrows -->
+      <path d="M155,157 C163,152 174,147 183,146" fill="none" stroke="#1E2836" stroke-width="3"/>
+      <path d="M245,157 C237,152 226,147 217,146" fill="none" stroke="#1E2836" stroke-width="3"/>
+
+      <!-- Slightly averted wide glossy eyes -->
+      <ellipse cx="170" cy="171" rx="9.5" ry="11" fill="#1E2836"/>
+      <ellipse cx="230" cy="171" rx="9.5" ry="11" fill="#1E2836"/>
+      <circle cx="166" cy="174" r="4.5" fill="#4DB6AC" stroke="none"/>
+      <circle cx="226" cy="174" r="4.5" fill="#4DB6AC" stroke="none"/>
+      <circle cx="166" cy="165" r="3" fill="#FFFFFF" stroke="none"/>
+      <circle cx="226" cy="165" r="3" fill="#FFFFFF" stroke="none"/>
+      <circle cx="173" cy="177" r="1.5" fill="#FFFFFF" stroke="none"/>
+      <circle cx="233" cy="177" r="1.5" fill="#FFFFFF" stroke="none"/>
+
+      <!-- Nose dot -->
+      <path d="M199,185 L201,187" stroke="#A69381" stroke-width="2.5"/>
+
+      <!-- Small flustered wavy mouth -->
+      <path d="M191,205 C195,201 198,207 201,204 C204,201 207,207 210,204" fill="none" stroke="#1E2836" stroke-width="2.8"/>
+    </g>
+  </g>
+</svg>
